@@ -13,7 +13,10 @@ export const useCategoriesStore = defineStore('categories', () => {
   // Computed
   const totalCategories = computed(() => categories.value.length)
   const activeCategories = computed(() =>
-    categories.value.filter((category) => category.is_active)
+    categories.value
+      .filter((category) => category.is_active)
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
   )
   const inactiveCategories = computed(() =>
     categories.value.filter((category) => !category.is_active)
@@ -32,11 +35,13 @@ export const useCategoriesStore = defineStore('categories', () => {
       }
       
       const response = await categoryService.list(isActive)
-      // Garantir que categories é sempre um array
-      categories.value = Array.isArray(response.categories) ? response.categories : []
-      return { 
-        categories: Array.isArray(response.categories) ? response.categories : [], 
-        count: response.count || 0 
+      // Garantir que categories é sempre um array, ordenado por nome
+      const list = Array.isArray(response.categories) ? response.categories : []
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+      categories.value = list
+      return {
+        categories: list,
+        count: response.count || 0,
       }
     } catch (err: any) {
       const { extractErrorMessage } = await import('@/utils/errorTranslations')
@@ -125,17 +130,23 @@ export const useCategoriesStore = defineStore('categories', () => {
     try {
       const updatedCategory = await categoryService.update(categoryId, data)
       
-      // Atualiza a categoria na lista
+      // Atualiza a categoria na lista (preserva created_at se a API não devolver)
       const index = categories.value.findIndex(
         (cat) => cat.category_id === categoryId
       )
       if (index !== -1) {
-        categories.value[index] = updatedCategory
+        categories.value[index] = {
+          ...updatedCategory,
+          created_at: updatedCategory.created_at || categories.value[index].created_at,
+        }
       }
-      
+
       // Atualiza currentCategory se for a mesma
       if (currentCategory.value?.category_id === categoryId) {
-        currentCategory.value = updatedCategory
+        currentCategory.value = {
+          ...updatedCategory,
+          created_at: updatedCategory.created_at || currentCategory.value.created_at,
+        }
       }
       
       return updatedCategory

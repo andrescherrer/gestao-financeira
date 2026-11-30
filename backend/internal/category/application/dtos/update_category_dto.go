@@ -2,9 +2,9 @@ package dtos
 
 // UpdateCategoryInput represents the input for updating a category.
 type UpdateCategoryInput struct {
-	CategoryID  string
-	Name        *string
-	Description *string
+	CategoryID  string  `json:"-"`
+	Name        *string `json:"name"`
+	Description *string `json:"description"`
 }
 
 // UpdateCategoryOutput represents the output after updating a category.

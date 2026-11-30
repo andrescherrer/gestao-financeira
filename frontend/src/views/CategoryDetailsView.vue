@@ -53,12 +53,21 @@
               Detalhes da categoria
             </p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button
               variant="outline"
               @click="goBack"
             >
               Voltar
+            </Button>
+            <Button
+              variant="outline"
+              as-child
+            >
+              <router-link :to="`/categories/${category.category_id}/edit`">
+                <Pencil class="h-4 w-4 mr-2" />
+                Editar
+              </router-link>
             </Button>
             <Button
               variant="destructive"
@@ -127,7 +136,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
-import { Loader2, AlertCircle, Trash2 } from 'lucide-vue-next'
+import { Loader2, AlertCircle, Trash2, Pencil } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
