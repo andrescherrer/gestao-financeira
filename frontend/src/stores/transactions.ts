@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { transactionService } from '@/api/transactions'
-import type { Transaction, CreateTransactionRequest } from '@/api/types'
+import type {
+  Transaction,
+  CreateTransactionRequest,
+  OfxConfirmRequest,
+  OfxConfirmResponse,
+  OfxPreviewResponse,
+} from '@/api/types'
 
 export const useTransactionsStore = defineStore('transactions', () => {
   // Estado
@@ -111,6 +117,48 @@ export const useTransactionsStore = defineStore('transactions', () => {
   }
 
   /**
+   * Pré-visualiza importação OFX
+   */
+  async function previewOfxImport(accountId: string, file: File): Promise<OfxPreviewResponse> {
+    isLoading.value = true
+    error.value = null
+    try {
+      return await transactionService.previewOfxImport(accountId, file)
+    } catch (err: any) {
+      const { extractErrorMessage } = await import('@/utils/errorTranslations')
+      const rawError = err.response?.data?.error ||
+                       err.response?.data?.message ||
+                       err.message ||
+                       'Erro ao pré-visualizar OFX'
+      error.value = extractErrorMessage(rawError)
+      throw err
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
+   * Confirma importação OFX
+   */
+  async function confirmOfxImport(data: OfxConfirmRequest): Promise<OfxConfirmResponse> {
+    isLoading.value = true
+    error.value = null
+    try {
+      return await transactionService.confirmOfxImport(data)
+    } catch (err: any) {
+      const { extractErrorMessage } = await import('@/utils/errorTranslations')
+      const rawError = err.response?.data?.error ||
+                       err.response?.data?.message ||
+                       err.message ||
+                       'Erro ao importar OFX'
+      error.value = extractErrorMessage(rawError)
+      throw err
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
    * Limpa o estado
    */
   function clearError() {
@@ -138,6 +186,8 @@ export const useTransactionsStore = defineStore('transactions', () => {
     listTransactions,
     getTransaction,
     createTransaction,
+    previewOfxImport,
+    confirmOfxImport,
     clearError,
     clearCurrentTransaction,
   }

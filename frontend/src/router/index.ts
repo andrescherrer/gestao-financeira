@@ -59,6 +59,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/transactions/import',
+      name: 'import-ofx',
+      component: () => import(/* webpackChunkName: "transactions" */ '@/views/ImportOfxView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/transactions/:id',
       name: 'transaction-details',
       component: () => import(/* webpackChunkName: "transactions" */ '@/views/TransactionDetailsView.vue'),
@@ -74,6 +80,12 @@ const router = createRouter({
       path: '/categories/new',
       name: 'new-category',
       component: () => import(/* webpackChunkName: "categories" */ '@/views/NewCategoryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/categories/:id/edit',
+      name: 'edit-category',
+      component: () => import(/* webpackChunkName: "categories" */ '@/views/EditCategoryView.vue'),
       meta: { requiresAuth: true },
     },
     {

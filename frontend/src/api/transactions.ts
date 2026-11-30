@@ -3,6 +3,9 @@ import type {
   Transaction,
   CreateTransactionRequest,
   ListTransactionsResponse,
+  OfxPreviewResponse,
+  OfxConfirmRequest,
+  OfxConfirmResponse,
 } from './types'
 
 /**
@@ -41,17 +44,19 @@ export const transactionService = {
     // Mapear resposta do backend
     const backendData = response.data.data
     return {
-      transactions: backendData.transactions.map((tx) => ({
+      transactions: (backendData.transactions || []).map((tx) => ({
         transaction_id: tx.transaction_id,
         user_id: tx.user_id,
         account_id: tx.account_id,
         type: tx.type as Transaction['type'],
-        amount: tx.amount.toString(),
+        amount: String(tx.amount ?? 0),
         currency: tx.currency as Transaction['currency'],
         description: tx.description,
         date: tx.date,
         created_at: tx.created_at,
         updated_at: tx.updated_at,
+        category_id: (tx as { category_id?: string | null }).category_id ?? null,
+        external_id: (tx as { external_id?: string | null }).external_id ?? null,
       })),
       count: backendData.count,
     }
@@ -132,7 +137,39 @@ export const transactionService = {
       created_at: backendData.created_at,
       // Backend pode não retornar updated_at na criação, usar created_at como fallback
       updated_at: backendData.updated_at || backendData.created_at,
+      category_id: (backendData as any).category_id ?? null,
+      external_id: (backendData as any).external_id ?? null,
     }
+  },
+
+  /**
+   * Pré-visualiza importação OFX
+   */
+  async previewOfxImport(accountId: string, file: File): Promise<OfxPreviewResponse> {
+    const formData = new FormData()
+    formData.append('account_id', accountId)
+    formData.append('file', file)
+
+    const response = await apiClient.post<{
+      message: string
+      data: OfxPreviewResponse
+    }>('/transactions/import/preview', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+
+    return response.data.data
+  },
+
+  /**
+   * Confirma importação OFX
+   */
+  async confirmOfxImport(data: OfxConfirmRequest): Promise<OfxConfirmResponse> {
+    const response = await apiClient.post<{
+      message: string
+      data: OfxConfirmResponse
+    }>('/transactions/import/confirm', data)
+
+    return response.data.data
   },
 }
 

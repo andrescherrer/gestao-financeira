@@ -63,6 +63,9 @@ export function translateError(error: string | null | undefined, errorType?: str
     'unauthorized': 'Não autorizado',
     'forbidden': 'Acesso negado',
     'bad request': 'Requisição inválida',
+    'preview not found or expired': 'Pré-visualização expirada. Envie o arquivo OFX novamente.',
+    'preview expired and item is missing transaction fields; re-upload the ofx file':
+      'Pré-visualização expirada. Envie o arquivo OFX novamente.',
     'not found': 'Não encontrado',
     'internal server error': 'Erro interno do servidor',
     'token de autenticação não encontrado': 'Token de autenticação não encontrado. Faça login novamente.',
