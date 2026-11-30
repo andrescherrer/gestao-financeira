@@ -86,6 +86,11 @@ func (m *mockTransactionRepository) Exists(id transactionvalueobjects.Transactio
 	return exists, nil
 }
 
+func (m *mockTransactionRepository) ExistsByExternalID(userID identityvalueobjects.UserID, accountID accountvalueobjects.AccountID, externalID string) (bool, error) {
+	return false, nil
+}
+
+
 func (m *mockTransactionRepository) Count(userID identityvalueobjects.UserID) (int64, error) {
 	count := int64(0)
 	for _, tx := range m.transactions {

@@ -55,6 +55,8 @@ func (uc *GetTransactionUseCase) Execute(input dtos.GetTransactionInput) (*dtos.
 		Currency:      amount.Currency().Code(),
 		Description:   transaction.Description().Value(),
 		Date:          transaction.Date().Format("2006-01-02"),
+		CategoryID:    transaction.CategoryID(),
+		ExternalID:    transaction.ExternalID(),
 		CreatedAt:     transaction.CreatedAt().Format("2006-01-02T15:04:05Z07:00"),
 		UpdatedAt:     transaction.UpdatedAt().Format("2006-01-02T15:04:05Z07:00"),
 	}

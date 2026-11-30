@@ -5,6 +5,8 @@ import (
 	"time"
 
 	accountvalueobjects "gestao-financeira/backend/internal/account/domain/valueobjects"
+	categoryrepositories "gestao-financeira/backend/internal/category/domain/repositories"
+	categoryvalueobjects "gestao-financeira/backend/internal/category/domain/valueobjects"
 	identityvalueobjects "gestao-financeira/backend/internal/identity/domain/valueobjects"
 	sharedrepositories "gestao-financeira/backend/internal/shared/domain/repositories"
 	sharedvalueobjects "gestao-financeira/backend/internal/shared/domain/valueobjects"
@@ -17,18 +19,21 @@ import (
 // CreateTransactionUseCase handles transaction creation.
 // It uses UnitOfWork to ensure atomicity when creating a transaction and updating account balance.
 type CreateTransactionUseCase struct {
-	unitOfWork sharedrepositories.UnitOfWork
-	eventBus   *eventbus.EventBus
+	unitOfWork         sharedrepositories.UnitOfWork
+	eventBus           *eventbus.EventBus
+	categoryRepository categoryrepositories.CategoryRepository
 }
 
 // NewCreateTransactionUseCase creates a new CreateTransactionUseCase instance.
 func NewCreateTransactionUseCase(
 	unitOfWork sharedrepositories.UnitOfWork,
 	eventBus *eventbus.EventBus,
+	categoryRepository categoryrepositories.CategoryRepository,
 ) *CreateTransactionUseCase {
 	return &CreateTransactionUseCase{
-		unitOfWork: unitOfWork,
-		eventBus:   eventBus,
+		unitOfWork:         unitOfWork,
+		eventBus:           eventBus,
+		categoryRepository: categoryRepository,
 	}
 }
 
@@ -79,10 +84,37 @@ func (uc *CreateTransactionUseCase) Execute(input dtos.CreateTransactionInput) (
 		return nil, fmt.Errorf("invalid date format: expected YYYY-MM-DD, got %s", input.Date)
 	}
 
+	// Validate optional category ownership
+	if input.CategoryID != nil && *input.CategoryID != "" {
+		categoryID, err := categoryvalueobjects.NewCategoryID(*input.CategoryID)
+		if err != nil {
+			return nil, fmt.Errorf("invalid category ID: %w", err)
+		}
+		if uc.categoryRepository != nil {
+			category, err := uc.categoryRepository.FindByID(categoryID)
+			if err != nil {
+				return nil, fmt.Errorf("failed to find category: %w", err)
+			}
+			if category == nil {
+				return nil, fmt.Errorf("category not found: %s", *input.CategoryID)
+			}
+			if category.UserID().Value() != userID.Value() {
+				return nil, fmt.Errorf("category does not belong to user")
+			}
+		}
+	}
+
 	// Create transaction entity
 	transaction, err := entities.NewTransaction(userID, accountID, transactionType, amount, description, date)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create transaction: %w", err)
+	}
+
+	if input.CategoryID != nil && *input.CategoryID != "" {
+		transaction.SetCategoryID(input.CategoryID)
+	}
+	if input.ExternalID != nil && *input.ExternalID != "" {
+		transaction.SetExternalID(input.ExternalID)
 	}
 
 	// Get repositories from UnitOfWork
@@ -163,6 +195,8 @@ func (uc *CreateTransactionUseCase) Execute(input dtos.CreateTransactionInput) (
 		Currency:      transactionAmount.Currency().Code(),
 		Description:   transaction.Description().Value(),
 		Date:          transaction.Date().Format("2006-01-02"),
+		CategoryID:    transaction.CategoryID(),
+		ExternalID:    transaction.ExternalID(),
 		CreatedAt:     transaction.CreatedAt().Format("2006-01-02T15:04:05Z07:00"),
 	}
 

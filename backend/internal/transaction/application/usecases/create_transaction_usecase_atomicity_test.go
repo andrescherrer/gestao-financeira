@@ -200,7 +200,7 @@ func TestCreateTransactionUseCase_Atomicity(t *testing.T) {
 			mockUOW := newMockUnitOfWorkWithErrors(mockTransactionRepo, mockAccountRepo)
 			tt.setupMock(mockTransactionRepo, mockAccountRepo, mockUOW)
 
-			useCase := NewCreateTransactionUseCase(mockUOW, eventBus)
+			useCase := NewCreateTransactionUseCase(mockUOW, eventBus, nil)
 			output, err := useCase.Execute(tt.input)
 
 			if tt.wantError {

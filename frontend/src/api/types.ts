@@ -73,6 +73,8 @@ export interface Transaction {
   currency: 'BRL' | 'USD' | 'EUR'
   description: string
   date: string
+  category_id?: string | null
+  external_id?: string | null
   created_at: string
   updated_at: string
 }
@@ -84,6 +86,58 @@ export interface CreateTransactionRequest {
   currency: 'BRL' | 'USD' | 'EUR' // Backend exige obrigatório
   description: string
   date: string // ISO 8601 format: YYYY-MM-DD
+  category_id?: string
+}
+
+export interface OfxPreviewRow {
+  fitid: string
+  date: string
+  amount: number
+  type: 'INCOME' | 'EXPENSE'
+  description: string
+  currency: string
+  is_duplicate: boolean
+  suggested_category_id?: string | null
+  suggested_category_name: string
+  suggested_new_category: boolean
+  include: boolean
+}
+
+export interface OfxPreviewResponse {
+  preview_id: string
+  account_id: string
+  currency: string
+  transactions: OfxPreviewRow[]
+  total: number
+  duplicates: number
+}
+
+export interface OfxConfirmItem {
+  fitid: string
+  include: boolean
+  category_id?: string | null
+  category_name?: string | null
+  date?: string
+  amount?: number
+  type?: 'INCOME' | 'EXPENSE'
+  description?: string
+  currency?: string
+  is_duplicate?: boolean
+}
+
+export interface OfxConfirmRequest {
+  preview_id: string
+  account_id: string
+  currency?: string
+  items: OfxConfirmItem[]
+}
+
+export interface OfxConfirmResponse {
+  imported: number
+  skipped_duplicates: number
+  skipped_by_user: number
+  categories_created: number
+  errors: Array<{ fitid: string; message: string }>
 }
 
 export interface ListTransactionsResponse {

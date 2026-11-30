@@ -34,6 +34,9 @@ type TransactionRepository interface {
 	// Exists checks if a transaction with the given ID already exists.
 	Exists(id transactionvalueobjects.TransactionID) (bool, error)
 
+	// ExistsByExternalID checks if a transaction with the given external ID already exists for user+account.
+	ExistsByExternalID(userID identityvalueobjects.UserID, accountID accountvalueobjects.AccountID, externalID string) (bool, error)
+
 	// Count returns the total number of transactions for a given user.
 	Count(userID identityvalueobjects.UserID) (int64, error)
 

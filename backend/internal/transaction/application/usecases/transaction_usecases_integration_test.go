@@ -94,7 +94,7 @@ func TestTransactionUseCases_Integration_Atomicity(t *testing.T) {
 		account := createTestAccountInDB(t, db, userID, initialBalance)
 
 		// Create use case
-		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus)
+		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus, nil)
 
 		// Create transaction
 		input := dtos.CreateTransactionInput{
@@ -157,7 +157,7 @@ func TestTransactionUseCases_Integration_Atomicity(t *testing.T) {
 		account := createTestAccountInDB(t, db, userID, initialBalance)
 
 		// Create initial transaction
-		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus)
+		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus, nil)
 		createInput := dtos.CreateTransactionInput{
 			UserID:      userID.Value(),
 			AccountID:   account.ID().Value(),
@@ -234,7 +234,7 @@ func TestTransactionUseCases_Integration_Atomicity(t *testing.T) {
 		account := createTestAccountInDB(t, db, userID, initialBalance)
 
 		// Create transaction
-		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus)
+		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus, nil)
 		createInput := dtos.CreateTransactionInput{
 			UserID:      userID.Value(),
 			AccountID:   account.ID().Value(),
@@ -312,7 +312,7 @@ func TestTransactionUseCases_Integration_Atomicity(t *testing.T) {
 		_ = accRepo.Delete(account.ID())
 
 		// Try to create transaction with deleted account
-		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus)
+		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus, nil)
 		input := dtos.CreateTransactionInput{
 			UserID:      userID.Value(),
 			AccountID:   account.ID().Value(),
@@ -365,7 +365,7 @@ func TestTransactionUseCases_Integration_Atomicity(t *testing.T) {
 
 		// Create account and transaction
 		account := createTestAccountInDB(t, db, userID, initialBalance)
-		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus)
+		createUseCase := NewCreateTransactionUseCase(unitOfWork, eventBus, nil)
 		createInput := dtos.CreateTransactionInput{
 			UserID:      userID.Value(),
 			AccountID:   account.ID().Value(),

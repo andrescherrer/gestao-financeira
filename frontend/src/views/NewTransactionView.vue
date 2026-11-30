@@ -113,6 +113,7 @@ async function handleSubmit(values: CreateTransactionFormData) {
       currency: values.currency || 'BRL',
       description: trimmedDescription,
       date: values.date,
+      ...(values.category_id ? { category_id: values.category_id } : {}),
     }
 
     if (import.meta.env.DEV) {

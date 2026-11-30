@@ -55,6 +55,11 @@ func (m *mockTransactionRepositoryForReports) Delete(id transactionvalueobjects.
 func (m *mockTransactionRepositoryForReports) Exists(id transactionvalueobjects.TransactionID) (bool, error) {
 	return false, nil
 }
+
+func (m *mockTransactionRepositoryForReports) ExistsByExternalID(userID identityvalueobjects.UserID, accountID accountvalueobjects.AccountID, externalID string) (bool, error) {
+	return false, nil
+}
+
 func (m *mockTransactionRepositoryForReports) Count(userID identityvalueobjects.UserID) (int64, error) {
 	return 0, nil
 }

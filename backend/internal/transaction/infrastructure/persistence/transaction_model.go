@@ -21,6 +21,8 @@ type TransactionModel struct {
 	RecurrenceFrequency *string        `gorm:"type:varchar(20);null"` // DAILY, WEEKLY, MONTHLY, YEARLY
 	RecurrenceEndDate   *time.Time     `gorm:"type:date;null"`
 	ParentTransactionID *string        `gorm:"type:uuid;null;index"`
+	CategoryID          *string        `gorm:"type:uuid;null;index"`
+	ExternalID          *string        `gorm:"type:varchar(255);null"`
 	CreatedAt           time.Time      `gorm:"not null"`
 	UpdatedAt           time.Time      `gorm:"not null"`
 	DeletedAt           gorm.DeletedAt `gorm:"index"`

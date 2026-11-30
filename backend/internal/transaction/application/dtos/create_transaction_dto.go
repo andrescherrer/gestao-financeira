@@ -9,6 +9,8 @@ type CreateTransactionInput struct {
 	Currency    string  `json:"currency" validate:"required,oneof=BRL USD EUR"`
 	Description string  `json:"description" validate:"required,min=3,max=500,no_sql_injection,no_xss,utf8"`
 	Date        string  `json:"date" validate:"required"` // ISO 8601 format: YYYY-MM-DD
+	CategoryID  *string `json:"category_id,omitempty" validate:"omitempty,uuid"`
+	ExternalID  *string `json:"external_id,omitempty" validate:"omitempty,max=255"`
 }
 
 // CreateTransactionOutput represents the output data after transaction creation.
@@ -21,5 +23,7 @@ type CreateTransactionOutput struct {
 	Currency      string  `json:"currency"`
 	Description   string  `json:"description"`
 	Date          string  `json:"date"`
+	CategoryID    *string `json:"category_id,omitempty"`
+	ExternalID    *string `json:"external_id,omitempty"`
 	CreatedAt     string  `json:"created_at"`
 }

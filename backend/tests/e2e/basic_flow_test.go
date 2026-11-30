@@ -20,6 +20,7 @@ import (
 	identityhandlers "gestao-financeira/backend/internal/identity/presentation/handlers"
 	identityroutes "gestao-financeira/backend/internal/identity/presentation/routes"
 	"gestao-financeira/backend/internal/shared/infrastructure/eventbus"
+	sharedpersistence "gestao-financeira/backend/internal/shared/infrastructure/persistence"
 	transactionusecases "gestao-financeira/backend/internal/transaction/application/usecases"
 	transactionpersistence "gestao-financeira/backend/internal/transaction/infrastructure/persistence"
 	transactionhandlers "gestao-financeira/backend/internal/transaction/presentation/handlers"
@@ -58,9 +59,12 @@ func setupTestApp(t *testing.T) (*fiber.App, *gorm.DB) {
 	registerUserUseCase := identityusecases.NewRegisterUserUseCase(userRepo, eventBus)
 	loginUseCase := identityusecases.NewLoginUseCase(userRepo, jwtService)
 	createAccountUseCase := accountusecases.NewCreateAccountUseCase(accountRepo, eventBus)
+	_ = transactionRepo
+	unitOfWork := sharedpersistence.NewGormUnitOfWork(db)
 	createTransactionUseCase := transactionusecases.NewCreateTransactionUseCase(
-		transactionRepo,
+		unitOfWork,
 		eventBus,
+		nil,
 	)
 
 	// Initialize handlers

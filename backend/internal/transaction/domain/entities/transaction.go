@@ -30,6 +30,10 @@ type Transaction struct {
 	recurrenceEndDate   *time.Time
 	parentTransactionID *transactionvalueobjects.TransactionID
 
+	// Optional category and external import id (e.g. OFX FITID)
+	categoryID *string
+	externalID *string
+
 	// Domain events
 	events []events.DomainEvent
 }
@@ -261,6 +265,28 @@ func (t *Transaction) RecurrenceEndDate() *time.Time {
 // ParentTransactionID returns the parent transaction ID (nil if not a generated instance).
 func (t *Transaction) ParentTransactionID() *transactionvalueobjects.TransactionID {
 	return t.parentTransactionID
+}
+
+// CategoryID returns the optional category ID.
+func (t *Transaction) CategoryID() *string {
+	return t.categoryID
+}
+
+// SetCategoryID sets the optional category ID.
+func (t *Transaction) SetCategoryID(categoryID *string) {
+	t.categoryID = categoryID
+	t.updatedAt = time.Now()
+}
+
+// ExternalID returns the optional external import identifier (e.g. OFX FITID).
+func (t *Transaction) ExternalID() *string {
+	return t.externalID
+}
+
+// SetExternalID sets the optional external import identifier.
+func (t *Transaction) SetExternalID(externalID *string) {
+	t.externalID = externalID
+	t.updatedAt = time.Now()
 }
 
 // UpdateAmount updates the transaction amount.

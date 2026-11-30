@@ -21,6 +21,8 @@ type TransactionOutput struct {
 	Currency      string  `json:"currency"`
 	Description   string  `json:"description"`
 	Date          string  `json:"date"`
+	CategoryID    *string `json:"category_id,omitempty"`
+	ExternalID    *string `json:"external_id,omitempty"`
 	CreatedAt     string  `json:"created_at"`
 	UpdatedAt     string  `json:"updated_at"`
 }

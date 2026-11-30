@@ -454,7 +454,7 @@ func (r *GormTransactionRepository) toDomain(model *TransactionModel) (*entities
 	}
 
 	// Reconstruct transaction entity from persisted data
-	return entities.TransactionFromPersistenceWithRecurrence(
+	transaction, err := entities.TransactionFromPersistenceWithRecurrence(
 		transactionID,
 		userID,
 		accountID,
@@ -469,6 +469,32 @@ func (r *GormTransactionRepository) toDomain(model *TransactionModel) (*entities
 		model.RecurrenceEndDate,
 		parentTransactionID,
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	transaction.SetCategoryID(model.CategoryID)
+	transaction.SetExternalID(model.ExternalID)
+	return transaction, nil
+}
+
+// ExistsByExternalID checks if a transaction with the given external ID already exists for user+account.
+func (r *GormTransactionRepository) ExistsByExternalID(
+	userID identityvalueobjects.UserID,
+	accountID accountvalueobjects.AccountID,
+	externalID string,
+) (bool, error) {
+	if externalID == "" {
+		return false, nil
+	}
+	var count int64
+	if err := r.db.Model(&TransactionModel{}).
+		Where("user_id = ? AND account_id = ? AND external_id = ?", userID.Value(), accountID.Value(), externalID).
+		Limit(1).
+		Count(&count).Error; err != nil {
+		return false, fmt.Errorf("failed to check external ID existence: %w", err)
+	}
+	return count > 0, nil
 }
 
 // toModel converts a Transaction entity to a TransactionModel.
@@ -500,6 +526,8 @@ func (r *GormTransactionRepository) toModel(transaction *entities.Transaction) *
 		RecurrenceFrequency: recurrenceFrequency,
 		RecurrenceEndDate:   transaction.RecurrenceEndDate(),
 		ParentTransactionID: parentTransactionID,
+		CategoryID:          transaction.CategoryID(),
+		ExternalID:          transaction.ExternalID(),
 		CreatedAt:           transaction.CreatedAt(),
 		UpdatedAt:           transaction.UpdatedAt(),
 	}

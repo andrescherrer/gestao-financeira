@@ -92,6 +92,11 @@ func (m *mockTransactionRepository) Exists(id transactionvalueobjects.Transactio
 	return exists, nil
 }
 
+func (m *mockTransactionRepository) ExistsByExternalID(userID identityvalueobjects.UserID, accountID accountvalueobjects.AccountID, externalID string) (bool, error) {
+	return false, nil
+}
+
+
 func (m *mockTransactionRepository) Count(userID identityvalueobjects.UserID) (int64, error) {
 	count := int64(0)
 	for _, transaction := range m.transactions {
@@ -362,7 +367,7 @@ func TestCreateTransactionUseCase_Execute(t *testing.T) {
 			}
 
 			mockUOW := newMockUnitOfWork(mockTransactionRepo, mockAccountRepo)
-			useCase := NewCreateTransactionUseCase(mockUOW, eventBus)
+			useCase := NewCreateTransactionUseCase(mockUOW, eventBus, nil)
 			output, err := useCase.Execute(tt.input)
 
 			if (err != nil) != tt.wantError {
