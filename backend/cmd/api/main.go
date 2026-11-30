@@ -312,7 +312,7 @@ func main() {
 	// Initialize transaction use cases
 	// CreateTransactionUseCase, UpdateTransactionUseCase, and DeleteTransactionUseCase
 	// now use UnitOfWork to ensure atomicity
-	createTransactionUseCase := transactionusecases.NewCreateTransactionUseCase(unitOfWork, eventBus)
+	createTransactionUseCase := transactionusecases.NewCreateTransactionUseCase(unitOfWork, eventBus, categoryRepository)
 	listTransactionsUseCase := transactionusecases.NewListTransactionsUseCase(transactionRepository)
 	getTransactionUseCase := transactionusecases.NewGetTransactionUseCase(transactionRepository)
 	updateTransactionUseCase := transactionusecases.NewUpdateTransactionUseCase(unitOfWork, eventBus)
@@ -322,6 +322,20 @@ func main() {
 
 	// Initialize category use cases
 	createCategoryUseCase := categoryusecases.NewCreateCategoryUseCase(categoryRepository, eventBus)
+
+	previewOfxImportUseCase := transactionusecases.NewPreviewOfxImportUseCase(
+		accountRepository,
+		transactionRepository,
+		categoryRepository,
+		cacheService,
+	)
+	confirmOfxImportUseCase := transactionusecases.NewConfirmOfxImportUseCase(
+		previewOfxImportUseCase,
+		createTransactionUseCase,
+		createCategoryUseCase,
+		accountRepository,
+		transactionRepository,
+	)
 	listCategoriesUseCase := categoryusecases.NewListCategoriesUseCase(categoryRepository)
 	getCategoryUseCase := categoryusecases.NewGetCategoryUseCase(categoryRepository)
 	updateCategoryUseCase := categoryusecases.NewUpdateCategoryUseCase(categoryRepository, eventBus)
@@ -380,6 +394,7 @@ func main() {
 		restoreTransactionUseCase,
 		permanentDeleteTransactionUseCase,
 	)
+	transactionHandler.SetOfxImportUseCases(previewOfxImportUseCase, confirmOfxImportUseCase)
 	categoryHandler := categoryhandlers.NewCategoryHandler(
 		createCategoryUseCase,
 		listCategoriesUseCase,

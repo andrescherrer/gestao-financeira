@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"io"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog/log"
 
@@ -21,6 +23,8 @@ type TransactionHandler struct {
 	deleteTransactionUseCase          *usecases.DeleteTransactionUseCase
 	restoreTransactionUseCase         *usecases.RestoreTransactionUseCase
 	permanentDeleteTransactionUseCase *usecases.PermanentDeleteTransactionUseCase
+	previewOfxImportUseCase           *usecases.PreviewOfxImportUseCase
+	confirmOfxImportUseCase           *usecases.ConfirmOfxImportUseCase
 }
 
 // NewTransactionHandler creates a new TransactionHandler instance.
@@ -42,6 +46,15 @@ func NewTransactionHandler(
 		restoreTransactionUseCase:         restoreTransactionUseCase,
 		permanentDeleteTransactionUseCase: permanentDeleteTransactionUseCase,
 	}
+}
+
+// SetOfxImportUseCases wires OFX import use cases into the handler.
+func (h *TransactionHandler) SetOfxImportUseCases(
+	preview *usecases.PreviewOfxImportUseCase,
+	confirm *usecases.ConfirmOfxImportUseCase,
+) {
+	h.previewOfxImportUseCase = preview
+	h.confirmOfxImportUseCase = confirm
 }
 
 // Create handles transaction creation requests.
@@ -652,6 +665,130 @@ func (h *TransactionHandler) handleRestoreTransactionError(c *fiber.Ctx, err err
 
 	// Return error - the middleware will handle the response formatting
 	return appErr
+}
+
+// PreviewOfxImport handles OFX file preview for import.
+// @Summary Preview OFX import
+// @Tags transactions
+// @Accept multipart/form-data
+// @Produce json
+// @Security Bearer
+// @Param account_id formData string true "Target account UUID"
+// @Param file formData file true "OFX file"
+// @Success 200 {object} dtos.PreviewOfxImportOutput
+// @Router /transactions/import/preview [post]
+func (h *TransactionHandler) PreviewOfxImport(c *fiber.Ctx) error {
+	userID := middleware.GetUserID(c)
+	if userID == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+			"code":  fiber.StatusUnauthorized,
+		})
+	}
+	if h.previewOfxImportUseCase == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error": "OFX import is not available",
+			"code":  fiber.StatusServiceUnavailable,
+		})
+	}
+
+	accountID := c.FormValue("account_id")
+	if accountID == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "account_id is required",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "OFX file is required",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+	if fileHeader.Size > 5*1024*1024 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "OFX file too large (max 5MB)",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "failed to open uploaded file",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+	defer file.Close()
+
+	buf, err := io.ReadAll(file)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "failed to read uploaded file",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+
+	output, err := h.previewOfxImportUseCase.Execute(userID, accountID, buf)
+	if err != nil {
+		return h.handleUseCaseError(c, err)
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "OFX preview generated successfully",
+		"data":    output,
+	})
+}
+
+// ConfirmOfxImport confirms an OFX import preview and creates transactions.
+// @Summary Confirm OFX import
+// @Tags transactions
+// @Accept json
+// @Produce json
+// @Security Bearer
+// @Param request body dtos.ConfirmOfxImportInput true "Confirm import payload"
+// @Success 200 {object} dtos.ConfirmOfxImportOutput
+// @Router /transactions/import/confirm [post]
+func (h *TransactionHandler) ConfirmOfxImport(c *fiber.Ctx) error {
+	userID := middleware.GetUserID(c)
+	if userID == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+			"code":  fiber.StatusUnauthorized,
+		})
+	}
+	if h.confirmOfxImportUseCase == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error": "OFX import is not available",
+			"code":  fiber.StatusServiceUnavailable,
+		})
+	}
+
+	var input dtos.ConfirmOfxImportInput
+	if err := c.BodyParser(&input); err != nil {
+		log.Warn().Err(err).Str("request_id", middleware.GetRequestID(c)).Msg("Failed to parse OFX confirm body")
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+			"code":  fiber.StatusBadRequest,
+		})
+	}
+	input.UserID = userID
+
+	if err := validator.Validate(&input); err != nil {
+		return err
+	}
+
+	output, err := h.confirmOfxImportUseCase.Execute(input)
+	if err != nil {
+		return h.handleUseCaseError(c, err)
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "OFX import completed",
+		"data":    output,
+	})
 }
 
 // handlePermanentDeleteTransactionError handles errors from PermanentDeleteTransactionUseCase.

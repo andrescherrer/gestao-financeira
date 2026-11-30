@@ -24,6 +24,8 @@ func SetupTransactionRoutes(router fiber.Router, transactionHandler *handlers.Tr
 	{
 		transactions.Post("/", transactionHandler.Create)
 		transactions.Get("/", transactionHandler.List)
+		transactions.Post("/import/preview", transactionHandler.PreviewOfxImport)
+		transactions.Post("/import/confirm", transactionHandler.ConfirmOfxImport)
 		transactions.Get("/:id", transactionHandler.Get)
 		transactions.Put("/:id", transactionHandler.Update)
 		transactions.Delete("/:id", transactionHandler.Delete)
