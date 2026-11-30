@@ -49,6 +49,9 @@ COPY --from=builder /app/main ./bin/api
 COPY --from=builder /app/process-recurring ./bin/process-recurring
 COPY --from=builder /app/backup ./bin/backup
 
+# Migrations for startup migrate runner
+COPY --from=builder /app/migrations ./migrations
+
 # Expose port
 EXPOSE 8080
 

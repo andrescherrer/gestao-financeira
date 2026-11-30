@@ -42,8 +42,10 @@ export function useWebSocketNotifications() {
     }
 
     try {
-      // Construir URL do WebSocket
-      const wsUrl = env.apiUrl.replace('http://', 'ws://').replace('https://', 'wss://')
+      // Construir URL do WebSocket (suporta VITE_API_URL relativo, ex.: /api/v1)
+      const wsUrl = env.absoluteApiUrl
+        .replace('http://', 'ws://')
+        .replace('https://', 'wss://')
       const url = `${wsUrl}/ws/notifications?token=${encodeURIComponent(token)}`
 
       ws.value = new WebSocket(url)
