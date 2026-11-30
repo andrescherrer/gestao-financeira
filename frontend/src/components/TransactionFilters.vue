@@ -4,12 +4,12 @@
       <CardTitle class="text-lg">Filtros</CardTitle>
     </CardHeader>
     <CardContent>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <!-- Tipo -->
         <div>
           <Label for="type" class="mb-1">Tipo</Label>
-          <Select 
-            :model-value="localFilters.type" 
+          <Select
+            :model-value="localFilters.type"
             @update:model-value="handleTypeChange"
           >
             <SelectTrigger id="type">
@@ -38,6 +38,41 @@
                 :value="account.account_id"
               >
                 {{ account.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <!-- Categoria -->
+        <div>
+          <Label for="category" class="mb-1">Categoria</Label>
+          <CategorySelect
+            input-id="category"
+            :model-value="localFilters.categoryId || ''"
+            placeholder="Buscar categoria..."
+            empty-label="Todas as categorias"
+            @update:model-value="handleCategoryChange"
+          />
+        </div>
+
+        <!-- Mês/Ano -->
+        <div>
+          <Label for="monthYear" class="mb-1">Mês/Ano</Label>
+          <Select
+            :model-value="localFilters.monthYear || ''"
+            @update:model-value="handleMonthYearChange"
+          >
+            <SelectTrigger id="monthYear">
+              <SelectValue placeholder="Todos os meses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Todos os meses</SelectItem>
+              <SelectItem
+                v-for="option in monthYearOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -88,13 +123,21 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import CategorySelect from '@/components/CategorySelect.vue'
 import { X } from 'lucide-vue-next'
 import type { Account } from '@/api/types'
 import type { AcceptableValue } from 'reka-ui'
 
+export interface MonthYearOption {
+  value: string
+  label: string
+}
+
 interface Filters {
   type?: 'INCOME' | 'EXPENSE' | ''
   accountId?: string
+  categoryId?: string
+  monthYear?: string
   startDate?: string
   endDate?: string
 }
@@ -102,9 +145,12 @@ interface Filters {
 interface Props {
   filters: Filters
   accounts: Account[]
+  monthYearOptions?: MonthYearOption[]
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  monthYearOptions: () => [],
+})
 
 const emit = defineEmits<{
   'update:filters': [filters: Filters]
@@ -121,6 +167,8 @@ const hasActiveFilters = computed(() => {
   return !!(
     localFilters.value.type ||
     localFilters.value.accountId ||
+    localFilters.value.categoryId ||
+    localFilters.value.monthYear ||
     localFilters.value.startDate ||
     localFilters.value.endDate
   )
@@ -132,7 +180,6 @@ function handleTypeChange(val: AcceptableValue) {
   } else if (val === '' || val === 'INCOME' || val === 'EXPENSE') {
     localFilters.value.type = val as 'INCOME' | 'EXPENSE' | ''
   } else {
-    // Se for outro tipo (número, objeto, etc), converter para string e validar
     const strVal = String(val)
     if (strVal === 'INCOME' || strVal === 'EXPENSE') {
       localFilters.value.type = strVal
@@ -145,6 +192,20 @@ function handleTypeChange(val: AcceptableValue) {
   handleChange()
 }
 
+function handleMonthYearChange(val: AcceptableValue) {
+  if (val === null || val === undefined || val === '') {
+    localFilters.value.monthYear = undefined
+  } else {
+    localFilters.value.monthYear = String(val)
+  }
+  handleChange()
+}
+
+function handleCategoryChange(value: string) {
+  localFilters.value.categoryId = value || undefined
+  handleChange()
+}
+
 function handleChange() {
   emit('update:filters', { ...localFilters.value })
 }
@@ -154,4 +215,3 @@ function clearFilters() {
   emit('clear')
 }
 </script>
-

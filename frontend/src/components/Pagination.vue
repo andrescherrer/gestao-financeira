@@ -1,9 +1,33 @@
 <template>
-  <div class="flex items-center justify-between px-2 py-4">
-    <div class="text-sm text-muted-foreground">
-      Mostrando {{ startItem }} a {{ endItem }} de {{ total }} itens
+  <div class="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+      <div class="text-sm text-muted-foreground">
+        Mostrando {{ startItem }} a {{ endItem }} de {{ total }} itens
+      </div>
+      <div class="flex items-center gap-2">
+        <Label for="items-per-page" class="whitespace-nowrap text-sm text-muted-foreground">
+          Itens por página
+        </Label>
+        <Select
+          :model-value="String(itemsPerPage)"
+          @update:model-value="handleItemsPerPageChange"
+        >
+          <SelectTrigger id="items-per-page" class="h-8 w-[88px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="size in pageSizeOptions"
+              :key="size"
+              :value="String(size)"
+            >
+              {{ size }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div v-if="totalPages > 1" class="flex items-center gap-2">
       <Button
         variant="outline"
         size="sm"
@@ -40,7 +64,16 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { AcceptableValue } from 'reka-ui'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
 interface Props {
@@ -48,12 +81,16 @@ interface Props {
   totalPages: number
   total: number
   itemsPerPage: number
+  pageSizeOptions?: number[]
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  pageSizeOptions: () => [10, 20, 30, 40, 50, 100],
+})
 
 const emit = defineEmits<{
   'update:currentPage': [page: number]
+  'update:itemsPerPage': [size: number]
 }>()
 
 const startItem = computed(() => {
@@ -87,5 +124,10 @@ function goToPage(page: number) {
     emit('update:currentPage', page)
   }
 }
-</script>
 
+function handleItemsPerPageChange(value: AcceptableValue) {
+  const size = Number(value)
+  if (!Number.isFinite(size) || size <= 0) return
+  emit('update:itemsPerPage', size)
+}
+</script>

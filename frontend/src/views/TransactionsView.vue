@@ -12,12 +12,20 @@
             Gerencie suas receitas e despesas
           </p>
         </div>
-        <Button as-child class="w-full sm:w-auto">
-          <router-link to="/transactions/new">
-            <Plus class="h-4 w-4 mr-2" />
-            Nova Transação
-          </router-link>
-        </Button>
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Button as-child variant="outline" class="w-full sm:w-auto">
+            <router-link to="/transactions/import">
+              <Upload class="h-4 w-4 mr-2" />
+              Importar OFX
+            </router-link>
+          </Button>
+          <Button as-child class="w-full sm:w-auto">
+            <router-link to="/transactions/new">
+              <Plus class="h-4 w-4 mr-2" />
+              Nova Transação
+            </router-link>
+          </Button>
+        </div>
       </div>
 
       <!-- Loading State -->
@@ -148,6 +156,7 @@
         <TransactionFilters
           :filters="filters"
           :accounts="accountsStore.accounts"
+          :month-year-options="monthYearOptions"
           @update:filters="handleFiltersUpdate"
           @clear="clearFilters"
         />
@@ -157,12 +166,13 @@
 
         <!-- Pagination -->
         <Pagination
-          v-if="totalPages > 1"
+          v-if="filteredTransactions.length > 0"
           :current-page="currentPage"
           :total-pages="totalPages"
-          :total="transactionsStore.transactions.length"
+          :total="filteredTransactions.length"
           :items-per-page="itemsPerPage"
           @update:current-page="handlePageChange"
+          @update:items-per-page="handleItemsPerPageChange"
         />
       </div>
     </div>
@@ -181,7 +191,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import Breadcrumbs from '@/components/Breadcrumbs.vue'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { List, ArrowDown, ArrowUp, TrendingUp, CreditCard, Plus, Loader2, AlertCircle } from 'lucide-vue-next'
+import { List, ArrowDown, ArrowUp, TrendingUp, CreditCard, Plus, Loader2, AlertCircle, Upload } from 'lucide-vue-next'
 
 const transactionsStore = useTransactionsStore()
 const accountsStore = useAccountsStore()
@@ -189,17 +199,46 @@ const accountsStore = useAccountsStore()
 const filters = ref<{
   type?: 'INCOME' | 'EXPENSE' | ''
   accountId?: string
+  categoryId?: string
+  monthYear?: string
   startDate?: string
   endDate?: string
 }>({
   type: undefined,
   accountId: undefined,
+  categoryId: undefined,
+  monthYear: undefined,
   startDate: undefined,
   endDate: undefined,
 })
 
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
+
+const monthYearOptions = computed(() => {
+  const months = new Set<string>()
+  for (const tx of transactionsStore.transactions) {
+    const key = (tx.date || '').slice(0, 7) // YYYY-MM
+    if (/^\d{4}-\d{2}$/.test(key)) {
+      months.add(key)
+    }
+  }
+
+  return Array.from(months)
+    .sort((a, b) => b.localeCompare(a))
+    .map((value) => {
+      const [year, month] = value.split('-')
+      const date = new Date(Number(year), Number(month) - 1, 1)
+      const label = new Intl.DateTimeFormat('pt-BR', {
+        month: 'long',
+        year: 'numeric',
+      }).format(date)
+      return {
+        value,
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+      }
+    })
+})
 
 const filteredTransactions = computed(() => {
   let result = [...transactionsStore.transactions]
@@ -213,6 +252,17 @@ const filteredTransactions = computed(() => {
   // Filtrar por conta
   if (filters.value.accountId) {
     result = result.filter((tx) => tx.account_id === filters.value.accountId)
+  }
+
+  // Filtrar por categoria
+  if (filters.value.categoryId) {
+    result = result.filter((tx) => tx.category_id === filters.value.categoryId)
+  }
+
+  // Filtrar por mês/ano (YYYY-MM)
+  if (filters.value.monthYear) {
+    const monthYear = filters.value.monthYear
+    result = result.filter((tx) => (tx.date || '').startsWith(monthYear))
   }
 
   // Filtrar por data inicial
@@ -242,14 +292,15 @@ onMounted(async () => {
   if (accountsStore.accounts.length === 0) {
     await accountsStore.listAccounts()
   }
-  if (transactionsStore.transactions.length === 0) {
-    await transactionsStore.listTransactions()
-  }
+  // Sempre recarrega para refletir importações e outras alterações recentes
+  await transactionsStore.listTransactions()
 })
 
 function handleFiltersUpdate(newFilters: {
   type?: 'INCOME' | 'EXPENSE' | ''
   accountId?: string
+  categoryId?: string
+  monthYear?: string
   startDate?: string
   endDate?: string
 }) {
@@ -261,6 +312,8 @@ function clearFilters() {
   filters.value = {
     type: undefined,
     accountId: undefined,
+    categoryId: undefined,
+    monthYear: undefined,
     startDate: undefined,
     endDate: undefined,
   }
@@ -270,6 +323,12 @@ function clearFilters() {
 function handlePageChange(page: number) {
   currentPage.value = page
   // Scroll to top quando mudar de página
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function handleItemsPerPageChange(size: number) {
+  itemsPerPage.value = size
+  currentPage.value = 1
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
