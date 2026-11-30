@@ -22,8 +22,9 @@ CREATE INDEX IF NOT EXISTS idx_transactions_parent_id ON transactions(parent_tra
 CREATE INDEX IF NOT EXISTS idx_transactions_recurrence_end ON transactions(recurrence_end_date) WHERE recurrence_end_date IS NOT NULL;
 
 -- Index for active recurring transactions (used by recurring transaction processor)
-CREATE INDEX IF NOT EXISTS idx_transactions_active_recurring ON transactions(user_id, is_recurring, recurrence_end_date) 
-    WHERE is_recurring = true AND (recurrence_end_date IS NULL OR recurrence_end_date >= CURRENT_DATE);
+-- Note: CURRENT_DATE cannot be used in index predicates (not IMMUTABLE); filter end date in queries.
+CREATE INDEX IF NOT EXISTS idx_transactions_active_recurring ON transactions(user_id, recurrence_end_date)
+    WHERE is_recurring = true;
 
 -- ============================================
 -- ACCOUNTS TABLE INDEXES
