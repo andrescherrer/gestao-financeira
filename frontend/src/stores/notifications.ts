@@ -75,7 +75,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     } finally {
       isLoading.value = false
     }
-  },
+  }
 
   /**
    * Obtém uma notificação específica
@@ -113,7 +113,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     } finally {
       isLoading.value = false
     }
-  },
+  }
 
   /**
    * Cria uma nova notificação
@@ -142,7 +142,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     } finally {
       isLoading.value = false
     }
-  },
+  }
 
   /**
    * Marca uma notificação como lida
@@ -171,7 +171,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       error.value = extractErrorMessage(err)
       throw err
     }
-  },
+  }
 
   /**
    * Marca uma notificação como não lida
@@ -200,7 +200,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       error.value = extractErrorMessage(err)
       throw err
     }
-  },
+  }
 
   /**
    * Arquiva uma notificação
@@ -229,7 +229,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       error.value = extractErrorMessage(err)
       throw err
     }
-  },
+  }
 
   /**
    * Exclui uma notificação
@@ -253,7 +253,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       error.value = extractErrorMessage(err)
       throw err
     }
-  },
+  }
 
   /**
    * Adiciona uma notificação recebida via WebSocket
@@ -268,21 +268,21 @@ export const useNotificationsStore = defineStore('notifications', () => {
     } else {
       notifications.value.unshift(notification) // Adicionar no início
     }
-  },
+  }
 
   /**
    * Limpa o erro
    */
   function clearError() {
     error.value = null
-  },
+  }
 
   /**
    * Limpa a notificação atual
    */
   function clearCurrentNotification() {
     currentNotification.value = null
-  },
+  }
 
   return {
     // Estado
